@@ -8,16 +8,19 @@
   display: none;
 }
 
-.pfl-course-help > summary .pfl-chevron {
+.pfl-course-help > summary .pfl-chevron,
+.pfl-disclosure-chevron {
   transition: transform 0.2s ease;
 }
 
-.pfl-course-help[open] > summary .pfl-chevron {
+.pfl-course-help[open] > summary .pfl-chevron,
+.pfl-disclosure-chevron[data-open='true'] {
   transform: rotate(90deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pfl-course-help > summary .pfl-chevron {
+  .pfl-course-help > summary .pfl-chevron,
+  .pfl-disclosure-chevron {
     transition: none;
   }
 }

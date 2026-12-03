@@ -35,7 +35,8 @@ describe('CoursesSection & CourseMapPreview', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders 1–3 Courses in sortOrder, highlights the primary Course, renders safe https:// route links only, and omits unsafe links', () => {
+  it('defaults to minimized, expands to show collapsible Course cards in sortOrder, and reveals maps and safe links when individual Courses are expanded', async () => {
+    const user = userEvent.setup();
     const courses: Course[] = [
       makeCourse({
         id: 'c-3',
@@ -68,13 +69,32 @@ describe('CoursesSection & CourseMapPreview', () => {
 
     render(<CoursesSection courses={courses} basecampName="Lakeside Warming Pavilion" />);
 
+    // Outer Courses group defaults to minimized with glanceable summary
+    const groupToggle = screen.getByRole('button', { name: /Courses/i });
+    expect(groupToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(groupToggle).toHaveTextContent('3 Courses from Basecamp');
+    expect(groupToggle).toHaveTextContent('Boardwalk 5K');
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+
+    // Expand outer Courses group
+    await user.click(groupToggle);
+    expect(groupToggle).toHaveAttribute('aria-expanded', 'true');
+
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(3);
 
-    // Order matches sortOrder: 1, 2, 3
-    expect(within(cards[0]).getByRole('heading', { name: 'Boardwalk 5K' })).toBeInTheDocument();
+    // Individual Course cards start minimized in sortOrder: 1, 2, 3
+    const card0Toggle = within(cards[0]).getByRole('button', { name: /Boardwalk 5K/i });
+    expect(card0Toggle).toHaveAttribute('aria-expanded', 'false');
     expect(within(cards[0]).getByText(/Primary Course/i)).toBeInTheDocument();
     expect(within(cards[0]).getByText('5.0 km')).toBeInTheDocument();
+    expect(
+      within(cards[0]).queryByRole('region', { name: /Boardwalk 5K interactive Course map/i }),
+    ).not.toBeInTheDocument();
+
+    // Expand Card 1 (Boardwalk 5K)
+    await user.click(card0Toggle);
+    expect(card0Toggle).toHaveAttribute('aria-expanded', 'true');
     expect(within(cards[0]).getByText(/Flat waterfront out-and-back/i)).toBeInTheDocument();
 
     const safeLink = within(cards[0]).getByRole('link', { name: /Open Course link/i });
@@ -89,18 +109,28 @@ describe('CoursesSection & CourseMapPreview', () => {
     expect(within(cards[0]).getByText(/3 trackpoints/i)).toBeInTheDocument();
     expect(within(cards[0]).getByText(/Lakeside Warming Pavilion/i)).toBeInTheDocument();
 
-    // Card 2: malformed GPX falls back gracefully without crashing and strips javascript: URL
-    expect(within(cards[1]).getByRole('heading', { name: 'Pine Trail 5K' })).toBeInTheDocument();
+    // Expand Card 2: malformed GPX falls back gracefully without crashing and strips javascript: URL
+    const card1Toggle = within(cards[1]).getByRole('button', { name: /Pine Trail 5K/i });
+    expect(card1Toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(card1Toggle);
     expect(within(cards[1]).getByText('5.05 km')).toBeInTheDocument();
     expect(within(cards[1]).getByText(/Map preview unavailable/i)).toBeInTheDocument();
     expect(within(cards[1]).queryByRole('link', { name: /Open Course link/i })).not.toBeInTheDocument();
     expect(within(cards[1]).queryByRole('button', { name: /Download \.gpx/i })).not.toBeInTheDocument();
 
-    // Card 3: missing GPX shows calm placeholder and rejects http:// URL
-    expect(within(cards[2]).getByRole('heading', { name: 'Hill Loop 5K' })).toBeInTheDocument();
+    // Expand Card 3: missing GPX shows calm placeholder and rejects http:// URL
+    const card2Toggle = within(cards[2]).getByRole('button', { name: /Hill Loop 5K/i });
+    await user.click(card2Toggle);
     expect(within(cards[2]).getByText('5.15 km')).toBeInTheDocument();
     expect(within(cards[2]).getByText(/GPX file not uploaded yet/i)).toBeInTheDocument();
     expect(within(cards[2]).queryByRole('link', { name: /Open Course link/i })).not.toBeInTheDocument();
+
+    // Collapsing individual card hides its details again
+    await user.click(card0Toggle);
+    expect(card0Toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      within(cards[0]).queryByRole('region', { name: /Boardwalk 5K interactive Course map/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('triggers .gpx download on button tap and toggles the watch/phone help accordion covering Garmin, Apple Watch / Strava, and no-watch reassurance', async () => {
@@ -118,6 +148,13 @@ describe('CoursesSection & CourseMapPreview', () => {
     ];
 
     render(<CoursesSection courses={courses} basecampName="Lakeside Warming Pavilion" />);
+
+    await user.click(screen.getByRole('button', { name: /Courses/i }));
+    await user.click(
+      within(screen.getByRole('article', { name: 'Boardwalk 5K' })).getByRole('button', {
+        name: /Boardwalk 5K/i,
+      }),
+    );
 
     const downloadBtn = screen.getByRole('button', { name: /Download \.gpx/i });
     await user.click(downloadBtn);

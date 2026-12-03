@@ -4,21 +4,17 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  Footprints,
   MapPin,
   ParkingCircle,
   ShieldCheck,
   Thermometer,
 } from 'lucide-react';
-import type { Course, EventRecord, Leg, Round, Team } from '../../types/domain';
+import type { Course, EventRecord, Leg, Round } from '../../types/domain';
 import { buildBasecampMapsLinks, toSafeHttpsUrl } from './urlSafety';
 
 interface EventInfoSectionProps {
   event: EventRecord;
   rounds: Round[];
-  legs: Leg[];
-  courses: Course[];
-  teams?: Team[];
 }
 
 function formatTimeInTimezone(isoString: string, timezone?: string | null): string {
@@ -94,7 +90,7 @@ function formatTimezoneShort(isoString: string | null, timezone?: string | null)
   }
 }
 
-function formatCollectiveKm(totalKm: number): string {
+export function formatCollectiveKm(totalKm: number): string {
   const rounded = Math.round(totalKm * 10) / 10;
   return `${rounded.toFixed(1)} km`;
 }
@@ -122,15 +118,8 @@ export function computeCollectiveStats(legs: Leg[], courses: Course[]): {
   return { completedLegsCount, totalKm, outOnCourseCount };
 }
 
-export function EventInfoSection({
-  event,
-  rounds,
-  legs,
-  courses,
-  teams = [],
-}: EventInfoSectionProps) {
+export function EventInfoSection({ event, rounds }: EventInfoSectionProps) {
   const orderedRounds = [...rounds].sort((a, b) => a.roundNumber - b.roundNumber);
-  const { completedLegsCount, totalKm, outOnCourseCount } = computeCollectiveStats(legs, courses);
 
   const mapsLinks = buildBasecampMapsLinks(
     event.basecampName,
@@ -154,89 +143,8 @@ export function EventInfoSection({
     event.timezone,
   );
 
-  const plannedTotalKm = teams.length > 0 ? teams.length * 50 : 50;
-  const progressPct = Math.min(100, Math.round((totalKm / Math.max(plannedTotalKm, 1)) * 100));
-
   return (
     <div className="flex flex-col gap-3">
-      {/* Collective Event-wide km summary card */}
-      <section
-        data-testid="collective-km-card"
-        aria-labelledby="home-collective-heading"
-        className="overflow-hidden rounded-md border p-4"
-        style={{
-          backgroundColor: 'var(--shell-dock)',
-          borderColor: 'var(--shell-header-border)',
-          color: 'var(--ink-on-shell)',
-        }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p
-              id="home-collective-heading"
-              className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase"
-              style={{ color: 'var(--accent-glacier)' }}
-            >
-              <Footprints size={14} strokeWidth={2.25} aria-hidden="true" />
-              <span>Collective Distance Together</span>
-            </p>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span
-                className="font-telemetry text-3xl font-bold tracking-tight"
-                style={{ color: 'var(--ink-on-shell)' }}
-              >
-                {formatCollectiveKm(totalKm)}
-              </span>
-              <span
-                className="font-telemetry text-xs font-semibold"
-                style={{ color: 'var(--ink-on-shell-muted)' }}
-              >
-                {completedLegsCount === 1
-                  ? '1 completed Leg'
-                  : `${completedLegsCount} completed Legs`}
-                {outOnCourseCount > 0 ? ` · ${outOnCourseCount} out now` : ''}
-              </span>
-            </div>
-          </div>
-
-          {teams.length > 0 && (
-            <span
-              className="font-telemetry rounded border px-2 py-1 text-xs font-bold"
-              style={{
-                backgroundColor: 'var(--shell-header)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--ink-on-shell)',
-              }}
-            >
-              {teams.length} {teams.length === 1 ? 'Team' : 'Teams'}
-            </span>
-          )}
-        </div>
-
-        <div
-          className="mt-3 h-2 w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: 'var(--shell-header)' }}
-          aria-hidden="true"
-        >
-          <div
-            className="h-full rounded-full transition-all"
-            style={{
-              width: `${completedLegsCount > 0 ? Math.max(progressPct, 4) : 0}%`,
-              backgroundColor: 'var(--accent-glacier)',
-            }}
-          />
-        </div>
-
-        <p
-          className="mt-2 text-xs leading-relaxed font-medium"
-          style={{ color: 'var(--ink-on-shell-muted)' }}
-        >
-          {completedLegsCount === 0
-            ? 'Ready for Round 1 — every 5K Leg counts toward our collective Event total.'
-            : 'Every 5K Leg brings the group closer together — no speed pressure, just steady winter miles.'}
-        </p>
-      </section>
-
       {/* Event Info & Basecamp Logistics */}
       <section
         aria-labelledby="home-event-info-heading"

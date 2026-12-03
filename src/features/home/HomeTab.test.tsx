@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { InMemoryEventApi, InMemoryEventStore } from '../../lib/inMemoryEventApi';
 import { EventDataProvider } from '../../state/EventDataContext';
@@ -16,7 +17,8 @@ const SAMPLE_GPX = `<?xml version="1.0" encoding="UTF-8"?>
 </gpx>`;
 
 describe('HomeTab integration', () => {
-  it('composes Event info, collective km, pinned Announcements, and interactive Courses from EventDataContext', async () => {
+  it('places Announcements & Distance at the top above Event Info, minimizes both Announcements & Distance and Courses by default, and reveals details on expand', async () => {
+    const user = userEvent.setup();
     const store = new InMemoryEventStore();
     const eventId = store.createEvent({
       slug: '2027',
@@ -84,19 +86,43 @@ describe('HomeTab integration', () => {
       </EventDataProvider>,
     );
 
-    // Event Info + Collective km + Schedule
-    expect(screen.getByRole('heading', { name: 'Winter Grind 50K 2027' })).toBeInTheDocument();
-    expect(screen.getByTestId('collective-km-card')).toHaveTextContent('5.0 km');
+    // Ordering: Announcements & Distance sits above Event Info & Basecamp
+    const announcementsGroup = screen.getByTestId('announcements-distance-group');
+    const eventHeading = screen.getByRole('heading', { name: 'Winter Grind 50K 2027' });
+    expect(
+      announcementsGroup.compareDocumentPosition(eventHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Event Info & Schedule visible immediately
     expect(screen.getByText('Lakeside Warming Pavilion')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /10-Round Hourly Schedule/i })).toBeInTheDocument();
 
-    // Announcements
-    expect(screen.getByRole('heading', { name: /Announcements/i })).toBeInTheDocument();
+    // Announcements & Distance defaults to minimized with glanceable summary
+    const announcementsToggle = screen.getByRole('button', { name: /Announcements & Distance/i });
+    expect(announcementsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(announcementsToggle).toHaveTextContent('5.0 km');
+    expect(announcementsToggle).toHaveTextContent('1 pinned');
+    expect(screen.queryByTestId('collective-km-card')).not.toBeInTheDocument();
+    expect(screen.queryByText('Coffee is brewing')).not.toBeInTheDocument();
+
+    // Expand Announcements & Distance
+    await user.click(announcementsToggle);
+    expect(screen.getByTestId('collective-km-card')).toHaveTextContent('5.0 km');
+    expect(screen.getByRole('heading', { name: /Announcements$/i })).toBeInTheDocument();
     expect(screen.getByText('Coffee is brewing')).toBeInTheDocument();
 
-    // Courses
-    expect(screen.getByRole('heading', { name: /Courses/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Boardwalk 5K' })).toBeInTheDocument();
+    // Courses defaults to minimized
+    const coursesToggle = screen.getByRole('button', { name: /Courses/i });
+    expect(coursesToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /Download \.gpx/i })).not.toBeInTheDocument();
+
+    // Expand Courses group, then expand Boardwalk 5K
+    await user.click(coursesToggle);
+    await user.click(
+      within(screen.getByRole('article', { name: 'Boardwalk 5K' })).getByRole('button', {
+        name: /Boardwalk 5K/i,
+      }),
+    );
     expect(screen.getByRole('button', { name: /Download \.gpx/i })).toBeInTheDocument();
     expect(
       screen.getByText(/How to load this Course on your watch or phone/i),

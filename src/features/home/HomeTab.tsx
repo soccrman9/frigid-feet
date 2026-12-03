@@ -6,7 +6,7 @@ import { OrganizerModePanel } from '../organizer/OrganizerModePanel';
 import { ParticipantProfileCard } from '../participant/ParticipantProfileCard';
 import { EventRecapView } from '../recap/EventRecapView';
 import { formatRecapKm } from '../recap/recapFormatters';
-import { AnnouncementsFeed } from './AnnouncementsFeed';
+import { AnnouncementsDistanceGroup } from './AnnouncementsDistanceGroup';
 import { CoursesSection } from './CoursesSection';
 import { computeCollectiveStats, EventInfoSection } from './EventInfoSection';
 
@@ -45,15 +45,15 @@ export function HomeTab({ onOpenEventRecap }: HomeTabProps = {}) {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-3 pb-6">
       <ParticipantProfileCard />
 
-      <EventInfoSection
-        event={event}
-        rounds={rounds}
+      <AnnouncementsDistanceGroup
+        announcements={announcements}
+        timezone={event.timezone}
         legs={legs}
         courses={courses}
         teams={teams}
       />
 
-      <AnnouncementsFeed announcements={announcements} timezone={event.timezone} />
+      <EventInfoSection event={event} rounds={rounds} />
 
       <CoursesSection courses={courses} basecampName={event.basecampName} />
 

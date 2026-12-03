@@ -235,7 +235,13 @@ describe('OrganizerModePanel & EventDataContext Organizer state', () => {
     await user.click(screen.getByRole('button', { name: /Save Course/i }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(/Course saved/i);
-    expect(screen.getByRole('heading', { name: 'Boardwalk 5K' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Courses/i }));
+    expect(
+      within(screen.getByTestId('courses-group')).getByRole('heading', {
+        level: 3,
+        name: /Boardwalk 5K/i,
+      }),
+    ).toBeInTheDocument();
 
     // Add second Course via .gpx file upload and mark as primary -> should unset Boardwalk 5K as primary!
     await user.click(screen.getByRole('button', { name: /Add Course/i }));
@@ -271,7 +277,12 @@ describe('OrganizerModePanel & EventDataContext Organizer state', () => {
     });
     await user.click(screen.getByRole('button', { name: /Save Course/i }));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Boardwalk 5K Classic' })).toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('courses-group')).getByRole('heading', {
+          level: 3,
+          name: /Boardwalk 5K Classic/i,
+        }),
+      ).toBeInTheDocument();
     });
 
     // Delete Boardwalk 5K Classic
@@ -309,7 +320,8 @@ describe('OrganizerModePanel & EventDataContext Organizer state', () => {
     await user.click(screen.getByLabelText(/Pin to top of Home/i));
     await user.click(screen.getByRole('button', { name: /Post Announcement/i }));
 
-    // Appears immediately in Home Announcements feed as Pinned
+    // Appears immediately in Home Announcements feed as Pinned (expand collapsible group first)
+    await user.click(screen.getByRole('button', { name: /Announcements & Distance/i }));
     const homeAnnouncements = screen.getByRole('region', { name: /^Announcements$/i });
     await waitFor(() => {
       expect(

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Course, EventRecord, Leg, Round, Team } from '../../types/domain';
+import type { EventRecord, Round } from '../../types/domain';
 import { EventInfoSection } from './EventInfoSection';
 
 function makeEvent(overrides: Partial<EventRecord> = {}): EventRecord {
@@ -41,90 +41,18 @@ function makeTenRounds(baseStartIso = '2027-01-09T13:00:00.000Z'): Round[] {
   }));
 }
 
-function makeLeg(overrides: Partial<Leg> & { id: string; roundNumber: number }): Leg {
-  return {
-    eventId: 'evt-1',
-    teamId: 'team-1',
-    runnerId: 'runner-1',
-    courseId: null,
-    status: 'scheduled',
-    startedAt: null,
-    finishedAt: null,
-    durationSeconds: null,
-    externalActivityUrl: null,
-    clientUpdatedAt: '2027-01-09T13:30:00.000Z',
-    lastMutationId: null,
-    updatedByOrganizer: false,
-    ...overrides,
-  };
-}
-
 describe('EventInfoSection', () => {
-  it('renders Basecamp details, Google & Apple Maps links, logistics notes, 10-Round schedule in Event timezone, and collective km summary', () => {
+  it('renders Basecamp details, Google & Apple Maps links, logistics notes, and 10-Round schedule in Event timezone', () => {
     const event = makeEvent({
       timezone: 'America/New_York',
       stravaClubUrl: 'https://www.strava.com/clubs/winter-grind-50k',
     });
     const rounds = makeTenRounds('2027-01-09T13:00:00.000Z'); // 8:00 AM EST .. 5:00 PM EST
-    const courses: Course[] = [
-      {
-        id: 'c-1',
-        eventId: 'evt-1',
-        name: 'Boardwalk 5K',
-        description: null,
-        distanceKm: 5.0,
-        isPrimary: true,
-        gpxXml: null,
-        externalRouteUrl: null,
-        sortOrder: 1,
-      },
-      {
-        id: 'c-2',
-        eventId: 'evt-1',
-        name: 'Trail Loop 5K',
-        description: null,
-        distanceKm: 5.2,
-        isPrimary: false,
-        gpxXml: null,
-        externalRouteUrl: null,
-        sortOrder: 2,
-      },
-    ];
-    const teams: Team[] = [
-      {
-        id: 'team-1',
-        eventId: 'evt-1',
-        name: 'Frostbite Fighters',
-        tagline: null,
-        colorHex: null,
-        emoji: null,
-        isOpen: true,
-        lookingNote: null,
-        createdAt: '2026-12-01T12:00:00.000Z',
-      },
-    ];
-    const legs: Leg[] = [
-      makeLeg({ id: 'l-1', roundNumber: 1, courseId: 'c-1', status: 'completed' }),
-      makeLeg({ id: 'l-2', roundNumber: 2, courseId: 'c-2', status: 'completed' }),
-      makeLeg({ id: 'l-3', roundNumber: 3, courseId: null, status: 'completed' }), // defaults to 5.0 km
-      makeLeg({ id: 'l-4', roundNumber: 4, courseId: 'c-1', status: 'out_on_course' }), // not counted yet
-      makeLeg({ id: 'l-5', roundNumber: 5, courseId: 'c-1', status: 'scheduled' }),
-    ];
 
-    render(
-      <EventInfoSection
-        event={event}
-        rounds={rounds}
-        legs={legs}
-        courses={courses}
-        teams={teams}
-      />,
-    );
+    render(<EventInfoSection event={event} rounds={rounds} />);
 
-    // Collective km card: 5.0 + 5.2 + 5.0 = 15.2 km across 3 completed Legs
-    const collectiveCard = screen.getByTestId('collective-km-card');
-    expect(within(collectiveCard).getByText('15.2 km')).toBeInTheDocument();
-    expect(within(collectiveCard).getByText(/3 completed Legs/i)).toBeInTheDocument();
+    // Collective km card lives in AnnouncementsDistanceGroup now
+    expect(screen.queryByTestId('collective-km-card')).not.toBeInTheDocument();
 
     // Basecamp info & outbound Google/Apple Maps links
     expect(screen.getByText('Lakeside Warming Pavilion')).toBeInTheDocument();
@@ -165,9 +93,7 @@ describe('EventInfoSection', () => {
     });
     const rounds = makeTenRounds('2027-01-09T13:00:00.000Z');
 
-    const { rerender } = render(
-      <EventInfoSection event={eventUnset} rounds={rounds} legs={[]} courses={[]} />,
-    );
+    const { rerender } = render(<EventInfoSection event={eventUnset} rounds={rounds} />);
 
     const schedule = screen.getByTestId('round-schedule-list');
     const roundItems = within(schedule).getAllByRole('listitem');
@@ -180,8 +106,6 @@ describe('EventInfoSection', () => {
       <EventInfoSection
         event={makeEvent({ stravaClubUrl: 'javascript:alert(1)' })}
         rounds={rounds}
-        legs={[]}
-        courses={[]}
       />,
     );
     expect(screen.queryByRole('link', { name: /Strava Club/i })).not.toBeInTheDocument();

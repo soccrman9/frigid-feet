@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../../components/AppShell';
@@ -110,7 +110,8 @@ describe('Single-channel Realtime sync across EventDataContext & AppShell', () =
     // Strictly ONE Realtime channel active for the tab
     expect(store.getActiveSubscriptionCount(eventId)).toBe(1);
 
-    // 1. HOME: remote Announcement appears immediately
+    // 1. HOME: remote Announcement appears immediately (expand Announcements & Distance group)
+    await user.click(screen.getByRole('button', { name: /Announcements & Distance/i }));
     await act(async () => {
       await organizerApi.createAnnouncement(eventId, {
         title: 'Fresh Hot Cocoa',
@@ -198,6 +199,9 @@ describe('Single-channel Realtime sync across EventDataContext & AppShell', () =
       </ThemeProvider>,
     );
 
+    // Expand Announcements & Distance group to observe live feed recovery
+    fireEvent.click(screen.getByRole('button', { name: /Announcements & Distance/i }));
+
     const banner = screen.getByRole('banner');
     // Uncluttered when connected
     expect(within(banner).queryByTestId('realtime-status-pill')).not.toBeInTheDocument();
@@ -262,6 +266,7 @@ describe('Single-channel Realtime sync across EventDataContext & AppShell', () =
     );
 
     expect(store.getActiveSubscriptionCount(eventId)).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: /Announcements & Distance/i }));
 
     // Hide tab for 30s -> channel unsubscribes
     act(() => {

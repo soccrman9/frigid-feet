@@ -4,6 +4,7 @@ import type { Announcement } from '../../types/domain';
 interface AnnouncementsFeedProps {
   announcements: Announcement[];
   timezone?: string | null;
+  headingLevel?: 'h2' | 'h3';
 }
 
 function formatAnnouncementTime(isoString: string, timezone?: string | null): string {
@@ -42,9 +43,15 @@ export function sortAnnouncementsPinnedFirst(announcements: Announcement[]): Ann
   });
 }
 
-export function AnnouncementsFeed({ announcements, timezone }: AnnouncementsFeedProps) {
+export function AnnouncementsFeed({
+  announcements,
+  timezone,
+  headingLevel = 'h2',
+}: AnnouncementsFeedProps) {
   const sorted = sortAnnouncementsPinnedFirst(announcements);
   const pinnedCount = sorted.filter((item) => item.isPinned).length;
+  const HeadingTag = headingLevel;
+  const ItemHeadingTag = headingLevel === 'h2' ? 'h3' : 'h4';
 
   return (
     <section aria-labelledby="home-announcements-heading" className="flex flex-col gap-2">
@@ -56,13 +63,13 @@ export function AnnouncementsFeed({ announcements, timezone }: AnnouncementsFeed
             aria-hidden="true"
             style={{ color: 'var(--ink-secondary)' }}
           />
-          <h2
+          <HeadingTag
             id="home-announcements-heading"
             className="text-xs font-bold tracking-wider uppercase"
             style={{ color: 'var(--ink-secondary)' }}
           >
             Announcements
-          </h2>
+          </HeadingTag>
         </div>
         {sorted.length > 0 && (
           <span
@@ -125,12 +132,12 @@ export function AnnouncementsFeed({ announcements, timezone }: AnnouncementsFeed
                       </span>
                     )}
                     {item.title && (
-                      <h3
+                      <ItemHeadingTag
                         className="text-[15px] font-bold"
                         style={{ color: 'var(--ink-primary)' }}
                       >
                         {item.title}
-                      </h3>
+                      </ItemHeadingTag>
                     )}
                   </div>
                   {formattedTime && (
